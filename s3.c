@@ -45,8 +45,10 @@ void parse_command(char line[], char *args[], int *argsc)
 ///Launch related functions
 void child(char *args[], int argsc)
 {
-    ///Implement this function:
+    char *argv[] = {"wc", "text1.txt", NULL};
+    execvp("wc", argv);
 
+    ///Implement this function:
     ///Use execvp to load the binary 
     ///of the command specified in args[ARG_PROGNAME].
     ///For reference, see the code in lecture 3.
@@ -54,8 +56,22 @@ void child(char *args[], int argsc)
 
 void launch_program(char *args[], int argsc)
 {
-    ///Implement this function:
+    printf("Parent started (pid:%d)\n", getpid());
+    int rc = fork();
+    if (rc < 0) {
+        printf("fork failed\n");
+        exit(1);
 
+    } else if (rc == 0) { // child
+        printf("Child (pid:%d)\n", getpid());
+        child(args, argv);
+
+    } else { // parent
+        printf("Parent (pid:%d)\n", getpid());
+        int rc = wait(NULL); //reap the child
+    }
+
+    ///Implement this function:
     ///fork() a child process.
     ///In the child part of the code,
     ///call child(args, argv)
