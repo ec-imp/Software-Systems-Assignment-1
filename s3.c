@@ -54,15 +54,15 @@ void launch_program(char *args[], int argsc)
 {
     int rc = fork();
     if (rc < 0) {
-        printf("fork failed\n");
+        perror("fork");
         exit(1);
-
     } else if (rc == 0) { // child
+        if (args[0] == exit){
+            exit(1);
+        }
+        
         child(args, argsc);
-
     } else { // parent
         int rc = wait(NULL); //reap the child
     }
-    // Most commands work in the "Test command list" except for exit
-    // I think it should be coded here??
 }
