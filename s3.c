@@ -45,39 +45,24 @@ void parse_command(char line[], char *args[], int *argsc)
 ///Launch related functions
 void child(char *args[], int argsc)
 {
-    char *argv[] = {"wc", "text1.txt", NULL};
-    execvp("wc", argv);
-
-    ///Implement this function:
-    ///Use execvp to load the binary 
-    ///of the command specified in args[ARG_PROGNAME].
-    ///For reference, see the code in lecture 3.
+    execvp(args[0], args);
+    perror("execvp");
+    _exit(1);
 }
 
 void launch_program(char *args[], int argsc)
 {
-    printf("Parent started (pid:%d)\n", getpid());
     int rc = fork();
     if (rc < 0) {
         printf("fork failed\n");
         exit(1);
 
     } else if (rc == 0) { // child
-        printf("Child (pid:%d)\n", getpid());
-        child(args, argv);
+        child(args, argsc);
 
     } else { // parent
-        printf("Parent (pid:%d)\n", getpid());
         int rc = wait(NULL); //reap the child
     }
-
-    ///Implement this function:
-    ///fork() a child process.
-    ///In the child part of the code,
-    ///call child(args, argv)
-    ///For reference, see the code in lecture 2.
-
-    ///Handle the 'exit' command;
-    ///so that the shell, not the child process,
-    ///exits.
+    // Most commands work in the "Test command list" except for exit
+    // I think it should be coded here??
 }
