@@ -52,17 +52,21 @@ void child(char *args[], int argsc)
 
 void launch_program(char *args[], int argsc)
 {
+    if (argsc == 0) { // return if empty line
+        return;
+    }
+
+    if (strcmp(args[0], "exit") == 0) { // exit function works
+        exit(0);
+    }
+
     int rc = fork();
     if (rc < 0) {
         perror("fork");
         exit(1);
     } else if (rc == 0) { // child
-        if (args[0] == exit){
-            exit(1);
-        }
-        
         child(args, argsc);
     } else { // parent
-        int rc = wait(NULL); //reap the child
+        wait(NULL); //reap the child
     }
 }
