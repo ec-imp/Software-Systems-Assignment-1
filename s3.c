@@ -56,7 +56,7 @@ void launch_program(char *args[], int argsc)
         return;
     }
 
-    if (strcmp(args[0], "exit") == 0) { // exit function works
+    if (strcmp(args[0], "exit") == 0) { // exit function
         exit(0);
     }
 
@@ -64,9 +64,11 @@ void launch_program(char *args[], int argsc)
     if (rc < 0) {
         perror("fork");
         exit(1);
-    } else if (rc == 0) { // child
+    } 
+    else if (rc == 0) { // child
         child(args, argsc);
-    } else { // parent
+    } 
+    else { // parent
         wait(NULL); //reap the child
     }
 }
