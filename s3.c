@@ -23,6 +23,12 @@ void read_command_line(char line[])
     line[strlen(line) - 1] = '\0';
 }
 
+int command_with_redirection(char line[])
+{
+    const char *chars = "<>";
+    return (strpbrk(line, chars) != NULL); // strpbrk checks the line for either a < or a >. returns 1 if present
+}
+
 void parse_command(char line[], char *args[], int *argsc)
 {
     ///Implements simple tokenization (space delimited)
@@ -42,8 +48,32 @@ void parse_command(char line[], char *args[], int *argsc)
     args[*argsc] = NULL; ///args must be null terminated
 }
 
+int redirection_detection(char *args, int *argsc)    // TODO
+{
+    for(int i=0; i < argsc; i++){
+        if((strcmp(args[i], "<") == 0) || (strcmp(args[i], ">") == 0) || (strcmp(args[i], ">>") == 0)){
+            return i;
+        }
+        return -1;
+    }
+}
+
 ///Launch related functions
 void child(char *args[], int argsc)
+{
+    execvp(args[0], args);
+    perror("execvp");
+    _exit(1);
+}
+
+void child_with_output_redirected(char *args[], int argsc)    // TODO
+{
+    execvp(args[0], args);
+    perror("execvp");
+    _exit(1);
+}
+
+void child_with_input_redirected(char *args[], int argsc)    // TODO
 {
     execvp(args[0], args);
     perror("execvp");
@@ -67,6 +97,30 @@ void launch_program(char *args[], int argsc)
     } 
     else if (rc == 0) { // child
         child(args, argsc);
+    } 
+    else { // parent
+        wait(NULL); //reap the child
+    }
+}
+
+void launch_program_with_redirection(char *args[], int argsc)    // TODO
+{
+    if (argsc == 0) { // return if empty line
+        return;
+    }
+
+    if (strcmp(args[0], "exit") == 0) { // exit function
+        exit(0);
+    }
+
+    int rc = fork();
+    if (rc < 0) {
+        perror("fork");
+        exit(1);
+    } 
+    else if (rc == 0) { // child
+        child_with_input_redirected(args, argsc);
+        child_with_output_redirected(args, argsc);
     } 
     else { // parent
         wait(NULL); //reap the child
