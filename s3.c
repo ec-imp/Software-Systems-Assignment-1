@@ -1,16 +1,21 @@
 #include "s3.h"
 
-/// Simple for now, but will be expanded in a following section
-void construct_shell_prompt(char shell_prompt[])
+void init_lwd(char lwd[]){
+    getcwd(lwd, MAX_PROMPT_LEN-6);
+}
+
+void construct_shell_prompt(char shell_prompt[], char lwd[])
 {
-    strcpy(shell_prompt, "[s3]$ ");
+    char cwd[MAX_PROMPT_LEN];
+    getcwd(cwd, MAX_PROMPT_LEN);
+    strcpy(shell_prompt, cwd);
 }
 
 /// Prints a shell prompt and reads input from the user
-void read_command_line(char line[])
+void read_command_line(char line[], char lwd[])
 {
     char shell_prompt[MAX_PROMPT_LEN];
-    construct_shell_prompt(shell_prompt);
+    construct_shell_prompt(shell_prompt, lwd);
     printf("%s", shell_prompt);
 
     /// See man page of fgets(...)
