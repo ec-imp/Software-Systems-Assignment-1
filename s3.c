@@ -88,8 +88,10 @@ int command_has_redirection(char *args[], int argsc){
             return i;
         }
     }
-           return -1;
+    return -1;
 }
+
+
 
 void launch_with_redirection(char *args[], int argsc){
     
@@ -156,4 +158,107 @@ void launch_with_redirection(char *args[], int argsc){
         child(args, argsc);
     }
 
+}
+
+int command_has_pipe(char *args[], int argsc){
+    for (int i=0; i < argsc; i++){
+        if(strcmp(args[i], "|")==0){
+            return  i;
+        }
+    }
+    return -1;
+}
+
+void launch_with_pipes(char *args[], int argsc)
+{
+    char **commands[MAX_ARGS];
+    int commandc[MAX_ARGS];
+    int command_count = 0;
+    int start = 0;
+
+    for (int i = 0; i < argsc; i++) {
+        if (strcmp(args[i], "|") == 0) {
+            
+            if (i == start || i == argsc - 1) {
+                fprintf(stderr, "Invalid command\n");
+                return;
+            }
+            commands[command_count] = args + start;
+            commandc[command_count] = i - start;
+            args[i] = NULL;
+
+            command_count++;
+            start = i + 1;
+        }
+    }
+    commands[command_count]= args + start;
+    commandc[command_count]= argsc -start;
+    command_count ++;
+
+    int fd[MAX_ARGS-1][2];
+
+    for(int i = 0; i < command_count -1; i++){
+        if(pipe(fd[i])==-1){
+            perror("pipe");
+
+            for (int j = 0; j < i; j++){
+                close(fd[j][0]);
+                close(fd[j][1]);
+            }
+
+            return;
+        }
+    }
+
+    int running_childs = 0;
+    for (int i = 0; i < command_count; i++) {
+        pid_t pid = fork();
+
+        if (pid == -1) {
+            perror("fork");
+            break;
+        }
+
+        if (pid == 0) {
+            if (i > 0) {
+                if (dup2(fd[i - 1][0], STDIN_FILENO) == -1) {
+                    perror("dup2");
+                    _exit(1);
+                }
+            }
+
+            if (i < command_count - 1) {
+                if (dup2(fd[i][1], STDOUT_FILENO) == -1) {
+                    perror("dup2");
+                    _exit(1);
+                }
+            }
+
+            for (int j = 0; j < command_count - 1; j++) {
+                close(fd[j][0]);
+                close(fd[j][1]);
+            }
+
+            if (command_has_redirection(commands[i], commandc[i]) != -1) {
+
+                launch_with_redirection(commands[i], commandc[i]);
+                wait(NULL);
+                _exit(0);
+            }
+            else {
+                child(commands[i], commandc[i]);
+            }
+        }
+
+        running_childs ++;
+    }
+
+    for (int j = 0; j < command_count - 1; j++) {
+        close(fd[j][0]);
+        close(fd[j][1]);
+    }
+
+    for(int i = 0; i < running_childs; i ++){
+        wait(NULL);
+    }
 }

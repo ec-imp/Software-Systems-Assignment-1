@@ -48,4 +48,7 @@ void launch_program(char *args[], int argsc);
 int command_has_redirection(char *args[], int argsc);
 void launch_with_redirection(char *args[], int argsc);
 
+int command_has_pipe(char *args[], int argsc);
+void launch_with_pipes(char *args[], int argsc);
+
 #endif

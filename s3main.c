@@ -17,15 +17,19 @@ int main(int argc, char *argv[]){
 
         parse_command(line, args, &argsc);
 
-        //launch_program(args, argsc); 
-        if (command_has_redirection(args, argsc) != -1){
-            launch_with_redirection(args, argsc);
+        if (command_has_pipe(args, argsc) != -1){
+            launch_with_pipes(args, argsc);
         }
-        else{
-            launch_program(args, argsc);
-        }
+        else {
+            if (command_has_redirection(args, argsc) != -1){
+                launch_with_redirection(args, argsc);
+            }
+            else {
+                launch_program(args, argsc);
+            }
 
-        reap();
+            reap();
+        }
     }
 
     return 0;
