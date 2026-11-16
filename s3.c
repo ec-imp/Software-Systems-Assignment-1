@@ -1,14 +1,21 @@
 #include "s3.h"
 
-void init_lwd(char lwd[]){
-    getcwd(lwd, MAX_PROMPT_LEN-6);
+void init_lwd(char lwd[])
+{
+    getcwd(lwd, MAX_PROMPT_LEN - 6);
 }
 
 void construct_shell_prompt(char shell_prompt[], char lwd[])
 {
-    char cwd[MAX_PROMPT_LEN];
-    getcwd(cwd, MAX_PROMPT_LEN);
-    strcpy(shell_prompt, cwd);
+    char cwd[MAX_PROMPT_LEN - 6];
+    if (getcwd(cwd, MAX_PROMPT_LEN - 6) == NULL)
+    {
+        perror("getcwd");
+        snprintf(shell_prompt, MAX_PROMPT_LEN, "[?]$ ");
+        return;
+    }
+
+    snprintf(shell_prompt, MAX_PROMPT_LEN, "[%s]$ ", cwd);
 }
 
 /// Prints a shell prompt and reads input from the user
@@ -65,6 +72,54 @@ int redirection_index(char *args[])
         i++;
     }
     return -1;
+}
+
+int is_cd(char line[])
+{
+    char line_copy[MAX_LINE];
+    strcpy(line_copy, line); // pass by copy to ensure that original line is not tampered with
+    char *token = strtok(line_copy, " ");
+
+    return strcmp(token, "cd") == 0;
+}
+
+void run_cd(char *args[], int argsc, char lwd[])
+{
+    char temp[MAX_PROMPT_LEN - 6];
+    if (getcwd(temp, sizeof(temp)) == NULL)
+    {
+        perror("cd");
+        return;
+    }
+
+    char *target;
+    if (argsc == 1)
+    {
+        target = getenv("HOME");
+    }
+    else if (strcmp(args[1], "-") == 0)
+    {
+        target = lwd;
+    }
+    else
+    {
+        target = args[1];
+    }
+
+    if (target == NULL)
+    {
+        fprintf(stderr, "cd: HOME not set\n");
+        return;
+    }
+
+    if (chdir(target) == 0)
+    {
+        strcpy(lwd, temp);
+    }
+    else
+    {
+        perror("cd");
+    }
 }
 
 /// Launch related functions
