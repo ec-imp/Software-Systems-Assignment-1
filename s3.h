@@ -46,8 +46,7 @@ void run_cd(char *args[], int argsc, char lwd[]);
 
 /// Child functions (add more as appropriate)
 void child(char *args[], int argsc);
-void child_with_output_redirected(char *args[], int argsc);
-void child_with_input_redirected(char *args[], int argsc);
+void child_with_redirection(char *args[], int argsc);
 
 /// Program launching functions (add more as appropriate)
 void launch_program(char *args[], int argsc);

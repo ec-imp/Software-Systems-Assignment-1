@@ -80,7 +80,7 @@ int is_cd(char line[])
     strcpy(line_copy, line); // pass by copy to ensure that original line is not tampered with
     char *token = strtok(line_copy, " ");
 
-    return strcmp(token, "cd") == 0;
+    return token != NULL && strcmp(token, "cd") == 0;
 }
 
 void run_cd(char *args[], int argsc, char lwd[])
@@ -135,65 +135,64 @@ void child(char *args[], int argsc)
     _exit(1);
 }
 
-void child_with_output_redirected(char *args[], int argsc)
+void child_with_redirection(char *args[], int argsc)
 {
     int index = redirection_index(args);
-    char *op = args[index];
-    char *file = args[index + 1];
-    if (file == NULL)
+    if (index < 0)
     {
-        fprintf(stderr, "syntax error: missing filename after redirection \n");
+        fprintf(stderr, "no operator found \n");
+        _exit(1);
+    }
+    if (index == 0 || index >= argsc -1)
+    {
+        fprintf(stderr, "Invalid command\n");
         _exit(1);
     }
 
-    args[index] = NULL;
-    int fd = -1;
+    char *op = args[index];
+    char *file = args[index + 1];
 
-    if (strcmp(op, ">") == 0)
+    int flags, target;
+    if(strcmp(op, "<") == 0)
     {
-        fd = open(file, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        flags = O_RDONLY;
+        target = STDIN_FILENO;
     }
-    else if (strcmp(op, ">>") == 0)
+    else if(strcmp(op, ">") == 0)
     {
-        fd = open(file, O_CREAT | O_WRONLY | O_APPEND, 0644);
+        flags = O_WRONLY | O_CREAT | O_TRUNC;
+        target = STDOUT_FILENO;
     }
+    else if(strcmp(op, ">>") == 0)
+    {
+        flags = O_WRONLY | O_CREAT | O_APPEND;
+        target = STDOUT_FILENO;
+    }
+    else
+    {
+        fprintf(stderr, "unknown redirection operator \n");
+        _exit(1);
+    }
+
+    int fd = open(file, flags, 0644);
     if (fd < 0)
     {
         perror(file);
         _exit(1);
     }
-
-    dup2(fd, STDOUT_FILENO);
-    close(fd);
-    child(args, argsc);
-}
-
-void child_with_input_redirected(char *args[], int argsc)
-{
-    int index = redirection_index(args);
-    char *op = args[index];
-    char *file = args[index + 1];
-    if (file == NULL)
+    if(dup2(fd, target) < 0)
     {
-        fprintf(stderr, "syntax error: missing filename after redirection \n");
+        perror("dup2");
         _exit(1);
     }
-
-    args[index] = NULL;
-    int fd = -1;
-
-    if (strcmp(op, "<") == 0)
-    {
-        fd = open(file, O_RDONLY, 0644);
-    }
-    if (fd < 0)
-    {
-        perror(file);
-        _exit(1);
-    }
-
-    dup2(fd, STDIN_FILENO);
     close(fd);
+
+    for (int i = index; i +2 < argsc; i++){
+            args[i] = args[i + 2];
+    }
+
+    argsc -= 2;
+    args[argsc] = NULL;
     child(args, argsc);
 }
 
@@ -245,21 +244,7 @@ void launch_program_with_redirection(char *args[], int argsc)
     }
     else if (rc == 0)
     { // child
-        int index = redirection_index(args);
-        if (index < 0)
-        {
-            fprintf(stderr, "no operator found \n");
-            _exit(1);
-        }
-
-        if (strcmp(args[index], "<") == 0)
-        {
-            child_with_input_redirected(args, argsc);
-        }
-        else
-        {
-            child_with_output_redirected(args, argsc);
-        }
+        child_with_redirection(args, argsc);
     }
     else
     {               // parent
