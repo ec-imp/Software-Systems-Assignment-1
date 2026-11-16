@@ -93,6 +93,7 @@ void run_cd(char *args[], int argsc, char lwd[])
     }
 
     char *target;
+    int print_dir = 0;
     if (argsc == 1)
     {
         target = getenv("HOME");
@@ -100,6 +101,7 @@ void run_cd(char *args[], int argsc, char lwd[])
     else if (strcmp(args[1], "-") == 0)
     {
         target = lwd;
+        print_dir = 1;
     }
     else
     {
@@ -114,6 +116,9 @@ void run_cd(char *args[], int argsc, char lwd[])
 
     if (chdir(target) == 0)
     {
+        if(print_dir){
+            printf("%s\n", target);
+        }
         strcpy(lwd, temp);
     }
     else
