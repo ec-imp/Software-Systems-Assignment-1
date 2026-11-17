@@ -1,9 +1,74 @@
 #include "s3.h"
 
-///Simple for now, but will be expanded in a following section
+void init_lwd(char lwd[])
+{
+    getcwd(lwd, MAX_PROMPT_LEN - 6);
+}
+
+int is_cd(char line[])
+{
+    char line_copy[MAX_LINE];
+    strcpy(line_copy, line); // pass by copy to ensure that original line is not tampered with
+    char *token = strtok(line_copy, " ");
+
+    return token != NULL && strcmp(token, "cd") == 0;
+}
+
+void run_cd(char *args[], int argsc, char lwd[])
+{
+    char temp[MAX_PROMPT_LEN - 6];
+    if (getcwd(temp, sizeof(temp)) == NULL)
+    {
+        perror("cd");
+        return;
+    }
+
+    char *target;
+    int print_dir = 0;
+    if (argsc == 1)
+    {
+        target = getenv("HOME");
+    }
+    else if (strcmp(args[1], "-") == 0)
+    {
+        target = lwd;
+        print_dir = 1;
+    }
+    else
+    {
+        target = args[1];
+    }
+
+    if (target == NULL)
+    {
+        fprintf(stderr, "cd: HOME not set\n");
+        return;
+    }
+
+    if (chdir(target) == 0)
+    {
+        if(print_dir){
+            printf("%s\n", target);
+        }
+        strcpy(lwd, temp);
+    }
+    else
+    {
+        perror("cd");
+    }
+}
+
 void construct_shell_prompt(char shell_prompt[])
 {
-    strcpy(shell_prompt, "[s3]$ ");
+    char cwd[MAX_PROMPT_LEN - 6];
+    if (getcwd(cwd, MAX_PROMPT_LEN - 6) == NULL)
+    {
+        perror("getcwd");
+        snprintf(shell_prompt, MAX_PROMPT_LEN, "[?]$ ");
+        return;
+    }
+
+    snprintf(shell_prompt, MAX_PROMPT_LEN, "[%s]$ ", cwd);
 }
 
 ///Prints a shell prompt and reads input from the user
@@ -13,13 +78,13 @@ void read_command_line(char line[])
     construct_shell_prompt(shell_prompt);
     printf("%s", shell_prompt);
 
-    ///See man page of fgets(...)
+    /// See man page of fgets(...)
     if (fgets(line, MAX_LINE, stdin) == NULL)
     {
         perror("fgets failed");
         exit(1);
     }
-    ///Remove newline (enter)
+    /// Remove newline (enter)
     line[strlen(line) - 1] = '\0';
 }
 

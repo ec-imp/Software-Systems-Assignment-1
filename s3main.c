@@ -5,6 +5,11 @@ int main(int argc, char *argv[]){
     ///Stores the command line input
     char line[MAX_LINE];
 
+    /// The last (previous) working directory
+    char lwd[MAX_PROMPT_LEN - 6];
+
+    init_lwd(lwd); /// Implement this function: initializes lwd with the cwd (using getcwd)
+
     ///Stores pointers to command arguments.
     ///The first element of the array is the command name.
     char *args[MAX_ARGS];
@@ -17,7 +22,12 @@ int main(int argc, char *argv[]){
 
         parse_command(line, args, &argsc);
 
-        if (command_has_pipe(args, argsc) != -1){
+        if (is_cd(line))
+        {
+            run_cd(args, argsc, lwd);
+        }
+
+        else if (command_has_pipe(args, argsc) != -1){
             launch_with_pipes(args, argsc);
         }
         else {
