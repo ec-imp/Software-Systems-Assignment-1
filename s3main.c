@@ -21,12 +21,12 @@ int main(int argc, char *argv[])
     while (1)
     {
 
-        read_command_line(line, lwd); /// Notice the additional parameter (required for prompt construction)
+        read_command_line(line); 
 
         if (is_cd(line))
-        { /// Implement this function
+        {
             parse_command(line, args, &argsc);
-            run_cd(args, argsc, lwd); /// Implement this function
+            run_cd(args, argsc, lwd);
         }
         else if (command_with_redirection(line))
         {

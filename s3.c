@@ -5,7 +5,7 @@ void init_lwd(char lwd[])
     getcwd(lwd, MAX_PROMPT_LEN - 6);
 }
 
-void construct_shell_prompt(char shell_prompt[], char lwd[])
+void construct_shell_prompt(char shell_prompt[])
 {
     char cwd[MAX_PROMPT_LEN - 6];
     if (getcwd(cwd, MAX_PROMPT_LEN - 6) == NULL)
@@ -19,10 +19,10 @@ void construct_shell_prompt(char shell_prompt[], char lwd[])
 }
 
 /// Prints a shell prompt and reads input from the user
-void read_command_line(char line[], char lwd[])
+void read_command_line(char line[])
 {
     char shell_prompt[MAX_PROMPT_LEN];
-    construct_shell_prompt(shell_prompt, lwd);
+    construct_shell_prompt(shell_prompt);
     printf("%s", shell_prompt);
 
     /// See man page of fgets(...)

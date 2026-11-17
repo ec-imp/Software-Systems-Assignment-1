@@ -36,8 +36,8 @@ static inline void reap()
 
 /// Shell I/O and related functions (add more as appropriate)
 void init_lwd(char lwd[]);
-void construct_shell_prompt(char shell_prompt[], char lwd[]);
-void read_command_line(char line[], char lwd[]);
+void construct_shell_prompt(char shell_prompt[]);
+void read_command_line(char line[]);
 int command_with_redirection(char line[]);
 void parse_command(char line[], char *args[], int *argsc);
 int redirection_index(char *args[]);
