@@ -49,10 +49,15 @@ void child(char *args[], int argsc);
 ///Program launching functions (add more as appropriate)
 void launch_program(char *args[], int argsc);
 
+
 int command_has_redirection(char *args[], int argsc);
 void launch_with_redirection(char *args[], int argsc);
 
 int command_has_pipe(char *args[], int argsc);
 void launch_with_pipes(char *args[], int argsc);
+
+void execute_command(char line[], char lwd[]);
+
+void batch_execute(char line[], char lwd[]);
 
 #endif

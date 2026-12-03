@@ -327,3 +327,46 @@ void launch_with_pipes(char *args[], int argsc)
         wait(NULL);
     }
 }
+
+void execute_command (char line[], char lwd[]){
+    char *args[MAX_ARGS]; 
+    int argsc;
+
+    parse_command(line, args, &argsc);
+
+    if (argsc == 0){
+        return;
+    }
+
+    if (is_cd(line)){
+        run_cd(args, argsc, lwd);
+    }
+
+    else if (command_has_pipe(args, argsc) != -1){
+        launch_with_pipes(args, argsc);
+    }
+    else {
+        if (command_has_redirection(args, argsc) != -1){
+            launch_with_redirection(args, argsc);
+        }
+        else {
+            launch_program(args, argsc);
+        }
+
+        reap();
+    }
+}
+
+void batch_execute(char line[], char lwd[]){
+
+    int offset = 0;
+
+    for (int i = 0; line[i] != '\0'; i++){
+        if(line[i] == ';'){
+            line[i] = '\0';
+            execute_command(line+offset, lwd);
+            offset = i + 1;
+        }
+    }
+    execute_command(line+offset, lwd);
+}
