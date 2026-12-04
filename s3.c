@@ -102,8 +102,25 @@ void read_command_line(char line[])
         perror("fgets failed");
         exit(1);
     }
-    /// Remove newline (enter)
-    line[strlen(line) - 1] = '\0';
+
+    char *newline = strchr(line, '\n');
+
+    if (newline != NULL) {
+        *newline = '\0';
+    }
+    else {
+        int next = getchar();
+
+        if (next != '\n' && next != EOF) {
+
+            while ((next = getchar()) != '\n' && next != EOF) {
+            }
+
+            fprintf(stderr, "Command too long\n");
+            line[0] = '\0';
+            return;
+        }
+    } 
 }
 
 // void old_parse_command(char line[], char *args[], int *argsc)
@@ -151,8 +168,11 @@ void parse_command(char line[], char *args[], int *argsc)
             if (line[i] == '"') {
                 in_quotes = !in_quotes;
             }
-            if (!in_quotes && (line[i] == '(' || line[i] == ')')) {
-                in_parentheses = !in_parentheses;
+            if (!in_quotes && (line[i] == '(')) {
+                in_parentheses++;
+            }
+            if (!in_quotes && (line[i] == ')')){
+                in_parentheses--;
             }
             if (!in_quotes && !in_parentheses && (line[i] == ' ' || line[i] == '\t')) {
                 line[i] = '\0';
@@ -433,7 +453,9 @@ void execute_command (char line[], char lwd[]){
 
 void batch_execute(char line[], char lwd[]){
 
-    int offset = 0;
+    int offset [MAX_LINE];
+    offset[0] = 0;
+    int count = 1;
     int in_quotes = 0;
     int in_parentheses = 0;
 
@@ -441,14 +463,33 @@ void batch_execute(char line[], char lwd[]){
         if(line[i] == '"'){
             in_quotes = !in_quotes;
         }
-        if(!in_quotes && (line[i] == '(' || line[i] == ')')){
-            in_parentheses = !in_parentheses;
+        if(!in_quotes && (line[i] == '(')){
+            in_parentheses++;
+        }
+        if(!in_quotes && (line[i] == ')')){
+            in_parentheses--;
+        }
+        if(in_parentheses < 0){
+            fprintf(stderr, "Invalid parentheses\n");
+            return;
         }
         if(line[i] == ';' && !in_quotes && !in_parentheses){
             line[i] = '\0';
-            execute_command(line+offset, lwd);
-            offset = i + 1;
+            offset[count++] = i + 1;
         }
     }
-    execute_command(line+offset, lwd);
+
+    if (in_quotes) {
+        fprintf(stderr, "Unclosed quotation\n");
+        return;
+    }
+
+    if (in_parentheses != 0) {
+        fprintf(stderr, "Unclosed parentheses\n");
+        return;
+    }
+
+    for(int i = 0; i < count; i++){
+        execute_command(line+offset[i], lwd);  
+    }
 }

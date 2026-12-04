@@ -28,7 +28,7 @@ int main(int argc, char *argv[]){
     }
 
     while (1) {
-        read_command_line(line); //save the command line as one long string in line
+        read_command_line(line); //one long string
 
         batch_execute(line, lwd);
     }
