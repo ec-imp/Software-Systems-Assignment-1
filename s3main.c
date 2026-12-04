@@ -12,34 +12,15 @@ int main(int argc, char *argv[]){
 
     ///Stores pointers to command arguments.
     ///The first element of the array is the command name.
-    char *args[MAX_ARGS];
+    //char *args[MAX_ARGS];
 
     ///Stores the number of arguments
-    int argsc;
+    //int argsc;
 
     while (1) {
-        read_command_line(line);
+        read_command_line(line); //save the command line as one long string in line
 
-        parse_command(line, args, &argsc);
-
-        if (is_cd(line))
-        {
-            run_cd(args, argsc, lwd);
-        }
-
-        else if (command_has_pipe(args, argsc) != -1){
-            launch_with_pipes(args, argsc);
-        }
-        else {
-            if (command_has_redirection(args, argsc) != -1){
-                launch_with_redirection(args, argsc);
-            }
-            else {
-                launch_program(args, argsc);
-            }
-
-            reap();
-        }
+        batch_execute(line, lwd);
     }
 
     return 0;

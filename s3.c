@@ -1,5 +1,19 @@
 #include "s3.h"
 
+static void remove_double_quotes(char text[])
+{
+    int write = 0;
+
+    for (int read = 0; text[read] != '\0'; read++) {
+        if (text[read] != '"') {
+            text[write] = text[read];
+            write++;
+        }
+    }
+
+    text[write] = '\0';
+}
+
 void init_lwd(char lwd[])
 {
     getcwd(lwd, MAX_PROMPT_LEN - 6);
@@ -21,6 +35,10 @@ void run_cd(char *args[], int argsc, char lwd[])
     {
         perror("cd");
         return;
+    }
+
+    if (argsc > 1){
+        remove_double_quotes(args[1]);
     }
 
     char *target;
@@ -88,23 +106,59 @@ void read_command_line(char line[])
     line[strlen(line) - 1] = '\0';
 }
 
-void parse_command(char line[], char *args[], int *argsc)
-{
-    ///Implements simple tokenization (space delimited)
-    ///Note: strtok puts '\0' (null) characters within the existing storage, 
-    ///to split it into logical cstrings.
-    ///There is no dynamic allocation.
+// void old_parse_command(char line[], char *args[], int *argsc)
+// {
+//     ///Implements simple tokenization (space delimited)
+//     ///Note: strtok puts '\0' (null) characters within the existing storage,
+//     ///to split it into logical cstrings.
+//     ///There is no dynamic allocation.
 
-    ///See the man page of strtok(...)
-    char *token = strtok(line, " ");
+//     ///See the man page of strtok(...)
+//     char *token = strtok(line, " ");
+//     *argsc = 0;
+//     while (token != NULL && *argsc < MAX_ARGS - 1)
+//     {
+//         args[(*argsc)++] = token;
+//         token = strtok(NULL, " ");
+//     }
+
+//     args[*argsc] = NULL; ///args must be null terminated
+// }
+
+void parse_command(char line[], char *args[], int *argsc)
+{   //add support for quotations
+
+    int i = 0;
     *argsc = 0;
-    while (token != NULL && *argsc < MAX_ARGS - 1)
-    {
-        args[(*argsc)++] = token;
-        token = strtok(NULL, " ");
+
+    while(*argsc < MAX_ARGS - 1){
+
+        while(line[i] == ' ' || line[i] == '\t'){
+            i++;
+        }
+
+        if(line[i] == '\0'){
+            break;
+        }
+
+        args[*argsc] = &line[i];
+        (*argsc)++;
+
+        int in_quotes = 0;
+
+        while (line[i] != '\0') {
+            if (line[i] == '"') {
+                in_quotes = !in_quotes;
+            }
+            if (!in_quotes && (line[i] == ' ' || line[i] == '\t')) {
+                line[i] = '\0';
+                i++;
+                break;
+            }
+            i++;
+        }
     }
-    
-    args[*argsc] = NULL; ///args must be null terminated
+    args[*argsc] = NULL;
 }
 
 ///Launch related functions
@@ -115,6 +169,11 @@ void child(char *args[], int argsc)
     ///Use execvp to load the binary 
     ///of the command specified in args[ARG_PROGNAME].
     ///For reference, see the code in lecture 3.
+
+    for(int i = 0; i < argsc; i++){
+        remove_double_quotes(args[i]);
+    }
+
     execvp(args[0], args);
     perror("execvp");
     _exit(1);
@@ -173,6 +232,7 @@ void launch_with_redirection(char *args[], int argsc){
     if(pid == 0){
         char *operator = args[index];
         char *filename = args[index+1];
+        remove_double_quotes(filename);
         if(strcmp(operator, ">")==0){
             int fd = open(filename, O_WRONLY | O_TRUNC | O_CREAT, 0644);
             if(fd == -1){
@@ -326,4 +386,51 @@ void launch_with_pipes(char *args[], int argsc)
     for(int i = 0; i < running_childs; i ++){
         wait(NULL);
     }
+}
+
+void execute_command (char line[], char lwd[]){
+    char *args[MAX_ARGS]; 
+    int argsc;
+
+    parse_command(line, args, &argsc);
+
+    if (argsc == 0){
+        return;
+    }
+
+    if (is_cd(line)){
+        run_cd(args, argsc, lwd);
+    }
+
+    else if (command_has_pipe(args, argsc) != -1){
+        launch_with_pipes(args, argsc);
+    }
+    else {
+        if (command_has_redirection(args, argsc) != -1){
+            launch_with_redirection(args, argsc);
+        }
+        else {
+            launch_program(args, argsc);
+        }
+
+        reap();
+    }
+}
+
+void batch_execute(char line[], char lwd[]){
+
+    int offset = 0;
+    int in_quotes = 0;
+
+    for (int i = 0; line[i] != '\0'; i++){
+        if(line[i] == '"'){
+            in_quotes = !in_quotes;
+        }
+        if(line[i] == ';' && !in_quotes){
+            line[i] = '\0';
+            execute_command(line+offset, lwd);
+            offset = i + 1;
+        }
+    }
+    execute_command(line+offset, lwd);
 }
