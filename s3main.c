@@ -1,5 +1,7 @@
 #include "s3.h"
 
+char *s3_path; 
+
 int main(int argc, char *argv[]){
 
     ///Stores the command line input
@@ -8,14 +10,22 @@ int main(int argc, char *argv[]){
     /// The last (previous) working directory
     char lwd[MAX_PROMPT_LEN - 6];
 
+    if ((s3_path = realpath(argv[0], NULL)) == NULL){
+        perror("realpath");
+        return 1;
+    }
+
     init_lwd(lwd); /// Implement this function: initializes lwd with the cwd (using getcwd)
 
-    ///Stores pointers to command arguments.
-    ///The first element of the array is the command name.
-    //char *args[MAX_ARGS];
+    if (argc == 3 && strcmp(argv[1], "-c") == 0) {
+        if (strlen(argv[2]) >= sizeof(line)) {
+            fprintf(stderr, "Command too long\n");
+            return 1;
+        }
 
-    ///Stores the number of arguments
-    //int argsc;
+        batch_execute(argv[2], lwd);
+        return 0;
+    }
 
     while (1) {
         read_command_line(line); //save the command line as one long string in line

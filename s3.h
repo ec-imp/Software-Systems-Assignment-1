@@ -60,4 +60,6 @@ void execute_command(char line[], char lwd[]);
 
 void batch_execute(char line[], char lwd[]);
 
+extern char *s3_path;
+
 #endif
