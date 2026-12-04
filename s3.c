@@ -145,12 +145,16 @@ void parse_command(char line[], char *args[], int *argsc)
         (*argsc)++;
 
         int in_quotes = 0;
+        int in_parentheses = 0;
 
         while (line[i] != '\0') {
             if (line[i] == '"') {
                 in_quotes = !in_quotes;
             }
-            if (!in_quotes && (line[i] == ' ' || line[i] == '\t')) {
+            if (!in_quotes && (line[i] == '(' || line[i] == ')')) {
+                in_parentheses = !in_parentheses;
+            }
+            if (!in_quotes && !in_parentheses && (line[i] == ' ' || line[i] == '\t')) {
                 line[i] = '\0';
                 i++;
                 break;
@@ -164,11 +168,21 @@ void parse_command(char line[], char *args[], int *argsc)
 ///Launch related functions
 void child(char *args[], int argsc)
 {
-    ///Implement this function:
+    if (args[0][0] == '('){
+        
+        if (args[0][strlen(args[0])-1] != ')' || argsc != 1){
+            fprintf(stderr, "Invalid subshell\n");
+            _exit(1);
+        }
 
-    ///Use execvp to load the binary 
-    ///of the command specified in args[ARG_PROGNAME].
-    ///For reference, see the code in lecture 3.
+        args[0][strlen(args[0])-1] = '\0';
+
+        char *subshell_args[] = {s3_path, "-c", args[0]+1, NULL};
+
+        execvp(s3_path, subshell_args);
+        perror("execvp");
+        _exit(1);
+    }
 
     for(int i = 0; i < argsc; i++){
         remove_double_quotes(args[i]);
@@ -421,12 +435,16 @@ void batch_execute(char line[], char lwd[]){
 
     int offset = 0;
     int in_quotes = 0;
+    int in_parentheses = 0;
 
     for (int i = 0; line[i] != '\0'; i++){
         if(line[i] == '"'){
             in_quotes = !in_quotes;
         }
-        if(line[i] == ';' && !in_quotes){
+        if(!in_quotes && (line[i] == '(' || line[i] == ')')){
+            in_parentheses = !in_parentheses;
+        }
+        if(line[i] == ';' && !in_quotes && !in_parentheses){
             line[i] = '\0';
             execute_command(line+offset, lwd);
             offset = i + 1;
