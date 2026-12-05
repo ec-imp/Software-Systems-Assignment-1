@@ -1,4 +1,5 @@
 #include "s3.h"
+#include <glob.h>
 
 static void remove_double_quotes(char text[])
 {
@@ -185,6 +186,37 @@ void parse_command(char line[], char *args[], int *argsc)
     args[*argsc] = NULL;
 }
 
+static int build_glob_pattern(const char arg[], char pattern[])
+{
+    int write = 0;
+    int in_quotes = 0;
+    int has_wildcard = 0;
+
+    for (int read = 0; arg[read] != '\0'; read++){
+        char c = arg[read];
+
+        if (c == '"'){
+            in_quotes = !in_quotes;
+            continue;
+        }
+
+        int wildcard = (c == '*' || c == '?');
+
+        if (wildcard && !in_quotes){
+            has_wildcard = 1;
+        }
+
+        if ((wildcard && in_quotes) || c == '\\' || c == '[' || c == ']'){
+            pattern[write++] = '\\';
+        }
+
+        pattern[write++] = c;
+    }
+
+    pattern[write] = '\0';
+    return has_wildcard;
+}
+
 ///Launch related functions
 void child(char *args[], int argsc)
 {
@@ -204,27 +236,48 @@ void child(char *args[], int argsc)
         _exit(1);
     }
 
-    for(int i = 0; i < argsc; i++){
+    char *expanded_args[MAX_ARGS];
+    glob_t matches[MAX_ARGS] = {0};
+    int expanded_argsc = 0;
+    char pattern[2 * MAX_LINE];
+
+    for (int i = 0; i < argsc; i++){
+        if (i > ARG_PROGNAME && build_glob_pattern(args[i], pattern)){
+            int result = glob(pattern, 0, NULL, &matches[i]);
+
+            if (result == 0){
+                for (size_t j = 0; j < matches[i].gl_pathc; j++){
+                    if (expanded_argsc >= MAX_ARGS - 1){
+                        fprintf(stderr, "Too many arguments after expansion\n");
+                        _exit(1);
+                    }
+                    expanded_args[expanded_argsc++] = matches[i].gl_pathv[j];
+                }
+                continue;
+            }
+
+            if (result != GLOB_NOMATCH){
+                fprintf(stderr, "Could not expand pattern: %s\n", args[i]);
+                _exit(1);
+            }
+        }
+
+        if (expanded_argsc >= MAX_ARGS - 1){
+            fprintf(stderr, "Too many arguments after expansion\n");
+            _exit(1);
+        }
         remove_double_quotes(args[i]);
+        expanded_args[expanded_argsc++] = args[i];
     }
 
-    execvp(args[0], args);
+    expanded_args[expanded_argsc] = NULL;
+    execvp(expanded_args[ARG_PROGNAME], expanded_args);
     perror("execvp");
     _exit(1);
 }
 
 void launch_program(char *args[], int argsc)
 {
-    ///Implement this function:
-
-    ///fork() a child process.
-    ///In the child part of the code,
-    ///call child(args, argv)
-    ///For reference, see the code in lecture 2.
-
-    ///Handle the 'exit' command;
-    ///so that the shell, not the child process,
-    ///exits.
     if(argsc == 0){
         return;
     }
