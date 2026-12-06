@@ -66,5 +66,8 @@ void remove_double_quotes(char text[]);
 int build_glob_pattern(const char arg[], char pattern[]);
 
 extern char *s3_path;
+extern char history_path[MAX_LINE];
+
+void print_history(void);
 
 #endif

@@ -129,6 +129,18 @@ void read_command_line(char line[])
             return;
         }
     } 
+
+    if (line[0] != '\0' && isatty(STDIN_FILENO)){
+        FILE *command_history = fopen(history_path, "a");
+
+        if (command_history == NULL){
+            perror("command_history.txt");
+        }
+        else {
+            fprintf(command_history, "%s\n", line);
+            fclose(command_history);
+        }
+    }
 }
 
 void parse_command(char line[], char *args[], int *argsc)
@@ -479,6 +491,11 @@ void execute_command (char line[], char lwd[]){
         return;
     }
 
+    if (argsc == 1 && strcmp(args[0], "history") == 0){
+        print_history();
+        return;
+    }
+
     if (is_cd(line)){
         run_cd(args, argsc, lwd);
     }
@@ -540,4 +557,23 @@ int batch_execute(char line[], char lwd[]){
         execute_command(line+offset[i], lwd);  
     }
     return 0;
+}
+
+void print_history(void){
+
+    FILE *command_history = fopen(history_path, "r");
+    if (command_history == NULL){
+        perror("command_history.txt");
+        return;
+    }
+
+    char line[MAX_LINE + 1];
+    int number = 1;
+
+    while (fgets(line, sizeof(line), command_history) != NULL){
+        printf("%d  %s", number, line);
+        number++;
+    }
+
+    fclose(command_history);
 }
