@@ -79,6 +79,12 @@ void run_cd(char *args[], int argsc, char lwd[])
 
 void construct_shell_prompt(char shell_prompt[])
 {
+    char *custom_prompt = getenv("s3_prompt");
+    if (custom_prompt != NULL){
+        snprintf(shell_prompt, MAX_PROMPT_LEN, "%s", custom_prompt);
+        return;
+    }
+
     char cwd[MAX_PROMPT_LEN - 6];
     if (getcwd(cwd, MAX_PROMPT_LEN - 6) == NULL)
     {
