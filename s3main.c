@@ -23,8 +23,7 @@ int main(int argc, char *argv[]){
             return 1;
         }
 
-        batch_execute(argv[2], lwd);
-        return 0;
+        return batch_execute(argv[2], lwd);
     }
 
     while (1) {
