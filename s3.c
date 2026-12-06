@@ -1,7 +1,6 @@
 #include "s3.h"
-#include <glob.h>
 
-static void remove_double_quotes(char text[])
+void remove_double_quotes(char text[])
 {
     int write = 0;
 
@@ -96,6 +95,8 @@ void construct_shell_prompt(char shell_prompt[])
     snprintf(shell_prompt, MAX_PROMPT_LEN, "[%s]$ ", cwd);
 }
 
+
+
 ///Prints a shell prompt and reads input from the user
 void read_command_line(char line[])
 {
@@ -129,25 +130,6 @@ void read_command_line(char line[])
         }
     } 
 }
-
-// void old_parse_command(char line[], char *args[], int *argsc)
-// {
-//     ///Implements simple tokenization (space delimited)
-//     ///Note: strtok puts '\0' (null) characters within the existing storage,
-//     ///to split it into logical cstrings.
-//     ///There is no dynamic allocation.
-
-//     ///See the man page of strtok(...)
-//     char *token = strtok(line, " ");
-//     *argsc = 0;
-//     while (token != NULL && *argsc < MAX_ARGS - 1)
-//     {
-//         args[(*argsc)++] = token;
-//         token = strtok(NULL, " ");
-//     }
-
-//     args[*argsc] = NULL; ///args must be null terminated
-// }
 
 void parse_command(char line[], char *args[], int *argsc)
 {   //add support for quotations
@@ -192,7 +174,7 @@ void parse_command(char line[], char *args[], int *argsc)
     args[*argsc] = NULL;
 }
 
-static int build_glob_pattern(const char arg[], char pattern[])
+int build_glob_pattern(const char arg[], char pattern[])
 {
     int write = 0;
     int in_quotes = 0;
@@ -309,73 +291,79 @@ int command_has_redirection(char *args[], int argsc){
 }
 
 
-
 void launch_with_redirection(char *args[], int argsc){
     
-    int index = command_has_redirection(args, argsc);
-    if (index == 0 || index >= argsc -1){
-        fprintf(stderr, "Invalid command\n");
-        return;
-    }
-
     pid_t pid = fork();
     if (pid < 0){
         perror("fork");
+        return;
     }
-    if(pid == 0){
-        char *operator = args[index];
-        char *filename = args[index+1];
-        remove_double_quotes(filename);
-        if(strcmp(operator, ">")==0){
-            int fd = open(filename, O_WRONLY | O_TRUNC | O_CREAT, 0644);
-            if(fd == -1){
-                perror(filename);
+
+    if (pid == 0){
+        while(1){
+            int index = command_has_redirection(args, argsc);
+            if (index == -1){
+                break;
+            }
+
+            if (index == 0 || index >= argsc -1 || command_has_redirection(args + index + 1, 1) != -1){
+                fprintf(stderr, "Invalid command\n");
                 _exit(1);
             }
-            
-            if (dup2(fd, STDOUT_FILENO) == -1){
-            perror("dup2");
-            close(fd);
-            _exit(1);
-            }
-            close(fd);
-        }
-        if(strcmp(operator, ">>")==0){
-            int fd = open(filename, O_WRONLY | O_APPEND | O_CREAT, 0644);
-            if(fd == -1){
-                perror(filename);
-                _exit(1);
-            }
-            if (dup2(fd, STDOUT_FILENO) == -1){
-                perror("dup2");
+
+            char *operator = args[index];
+            char *filename = args[index+1];
+            remove_double_quotes(filename);
+            if(strcmp(operator, ">")==0){
+                int fd = open(filename, O_WRONLY | O_TRUNC | O_CREAT, 0644);
+                if(fd == -1){
+                    perror(filename);
+                    _exit(1);
+                }
+                
+                if (dup2(fd, STDOUT_FILENO) == -1){
+                    perror("dup2");
+                    close(fd);
+                    _exit(1);
+                }
                 close(fd);
-                _exit(1);
             }
-            close(fd);
+            if(strcmp(operator, ">>")==0){
+                int fd = open(filename, O_WRONLY | O_APPEND | O_CREAT, 0644);
+                if(fd == -1){
+                    perror(filename);
+                    _exit(1);
+                }
+                if (dup2(fd, STDOUT_FILENO) == -1){
+                    perror("dup2");
+                    close(fd);
+                    _exit(1);
+                }
+                close(fd);
 
-        }
-        if(strcmp(operator, "<")==0){
-            int fd = open(filename, O_RDONLY);
-            if(fd == -1){
-                perror(filename);
-                _exit(1);
-            }        
-            if(dup2(fd, STDIN_FILENO) == -1){
-                perror("dup2");
-                _exit(1);
-            };
-            close(fd);
-        }
+            }
+            if(strcmp(operator, "<")==0){
+                int fd = open(filename, O_RDONLY);
+                if(fd == -1){
+                    perror(filename);
+                    _exit(1);
+                }        
+                if(dup2(fd, STDIN_FILENO) == -1){
+                    perror("dup2");
+                    _exit(1);
+                };
+                close(fd);
+            }
 
-        for (int i = index; i +2 < argsc; i++){
-            args[i] = args[i + 2];
-        }
+            for (int i = index; i + 2 < argsc; i++){
+                args[i] = args[i + 2];
+            }
 
-        argsc -= 2;
-        args[argsc] = NULL;
+            argsc -= 2;
+            args[argsc] = NULL;
+        }
         child(args, argsc);
     }
-
 }
 
 int command_has_pipe(char *args[], int argsc){
@@ -510,7 +498,7 @@ void execute_command (char line[], char lwd[]){
     }
 }
 
-void batch_execute(char line[], char lwd[]){
+int batch_execute(char line[], char lwd[]){
 
     int offset [MAX_LINE];
     offset[0] = 0;
@@ -530,7 +518,7 @@ void batch_execute(char line[], char lwd[]){
         }
         if(in_parentheses < 0){
             fprintf(stderr, "Invalid parentheses\n");
-            return;
+            return 1;
         }
         if(line[i] == ';' && !in_quotes && !in_parentheses){
             line[i] = '\0';
@@ -540,15 +528,16 @@ void batch_execute(char line[], char lwd[]){
 
     if (in_quotes) {
         fprintf(stderr, "Unclosed quotation\n");
-        return;
+        return 1;
     }
 
     if (in_parentheses != 0) {
         fprintf(stderr, "Unclosed parentheses\n");
-        return;
+        return 1;
     }
 
     for(int i = 0; i < count; i++){
         execute_command(line+offset[i], lwd);  
     }
+    return 0;
 }

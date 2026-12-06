@@ -11,6 +11,8 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 
+#include <glob.h>
+
 ///Constants for array sizes, defined for clarity and code readability
 #define MAX_LINE 1024
 #define MAX_ARGS 128
@@ -58,7 +60,10 @@ void launch_with_pipes(char *args[], int argsc);
 
 void execute_command(char line[], char lwd[]);
 
-void batch_execute(char line[], char lwd[]);
+int batch_execute(char line[], char lwd[]);
+
+void remove_double_quotes(char text[]);
+int build_glob_pattern(const char arg[], char pattern[]);
 
 extern char *s3_path;
 
