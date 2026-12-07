@@ -496,7 +496,7 @@ void execute_command (char line[], char lwd[]){
         return;
     }
 
-    if (is_cd(line)){
+    if (strcmp(args[0], "cd") == 0){
         run_cd(args, argsc, lwd);
     }
 

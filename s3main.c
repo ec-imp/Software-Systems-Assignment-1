@@ -41,7 +41,7 @@ int main(int argc, char *argv[]){
     }
     fclose(command_history);
 
-    while (1) {
+    while (1){
         read_command_line(line); //one long string
 
         batch_execute(line, lwd);
