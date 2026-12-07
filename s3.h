@@ -70,4 +70,7 @@ extern char history_path[MAX_LINE];
 
 void print_history(void);
 
+int command_has_tee(char *args[], int argsc);
+void launch_with_tee(char *args[], int argsc);
+
 #endif

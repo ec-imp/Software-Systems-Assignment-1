@@ -496,7 +496,11 @@ void execute_command (char line[], char lwd[]){
         return;
     }
 
-    if (strcmp(args[0], "cd") == 0){
+    if (command_has_tee(args, argsc) != -1){
+        launch_with_tee(args, argsc);
+    }
+
+    else if (strcmp(args[0], "cd") == 0){
         run_cd(args, argsc, lwd);
     }
 
@@ -576,4 +580,63 @@ void print_history(void){
     }
 
     fclose(command_history);
+}
+
+int command_has_tee(char *args[], int argsc){
+    for (int i = 0; i < argsc; i++){
+        if (strcmp(args[i], ">+") == 0 || strcmp(args[i], ">>+") == 0){
+            return i;
+        }
+    }
+    return -1;
+}
+
+void launch_with_tee(char *args[], int argsc){
+
+    char *tee_args[MAX_ARGS];
+    char pipe_command[] = "|";
+    char tee_command[] = "tee";
+    char append_option[] = "-a";
+    char end_options[] = "--";
+    int index = 0;
+
+    for (int i = 0; i < argsc; i ++){
+
+        int is_append = (strcmp(args[i], ">>+") == 0);
+
+        if (!is_append && strcmp(args[i], ">+") !=0){
+            tee_args[index++] = args[i];
+            if (index >= MAX_ARGS){
+                fprintf(stderr, "Too many arguments\n");
+                return;
+            }
+            continue;
+        }
+
+        if (i == 0 ||
+            i == argsc - 1||
+            command_has_pipe(args + i + 1, 1) != -1 ||
+            command_has_redirection(args + i + 1, 1) != -1 ||
+            command_has_tee(args + i + 1, 1) != -1){
+            fprintf(stderr, "Invalid command\n");
+            return;
+        }
+
+        if (index + 4 + is_append >= MAX_ARGS){
+            fprintf(stderr, "Too many arguments\n");
+            return;
+        }
+
+        tee_args[index++] = pipe_command;
+        tee_args[index++] = tee_command;
+        if (is_append){
+            tee_args[index++] = append_option;
+        }
+        tee_args[index++] = end_options;
+        tee_args[index++] = args[i + 1];
+        i++;
+    }
+
+    tee_args[index] = NULL;
+    launch_with_pipes(tee_args, index);
 }
