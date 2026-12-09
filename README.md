@@ -114,20 +114,30 @@ This prints the demo directory, the temporary directory, `/`, the temporary dire
 
 ## Extensions
 
-### Double quotes and filename globbing
+### Double quotes
 
-Double quotes keep spaces and shell operators inside one argument. In external command arguments, an unquoted `*` matches zero or more characters and an unquoted `?` matches one character. Quoted wildcards and unmatched patterns are passed through literally. A single argument can contain both quoted text and an unquoted wildcard.
+Double quotes keep spaces and shell operators inside one argument. S3 removes the surrounding quotes before passing the argument to the command.
 
 ```sh
+printf "<%s>\n" "two words"
 echo "hello; world | (example)"
+```
+
+The first command prints `<two words>` on one line. The second prints the punctuations/operators as text.
+
+### Filename globbing
+
+In external command arguments, an unquoted `*` matches zero or more characters and an unquoted `?` matches one character. Quoted wildcards and unmatched patterns are passed through literally. A single argument can contain both quoted text and an unquoted wildcard.
+
+```sh
 touch "report A.txt" "report B.txt"
 echo *.txt
-echo "report "?.txt
 echo "*.txt"
+echo "report "?.txt
 echo no_match_12345*.txt
 ```
 
-The first command prints the punctuation as text. `"report "?.txt` matches both report files, and the last two examples print their patterns literally.
+`*.txt` matches the `.txt` files in the current directory. `"report "?.txt` matches both report files, and the last two examples print their patterns literally.
 
 ### Combined redirection
 
