@@ -22,7 +22,7 @@ void init_lwd(char lwd[])
 int is_cd(char line[])
 {
     char line_copy[MAX_LINE];
-    strcpy(line_copy, line); // pass by copy to ensure that original line is not tampered with
+    strcpy(line_copy, line);
     char *token = strtok(line_copy, " ");
 
     return token != NULL && strcmp(token, "cd") == 0;
@@ -97,7 +97,6 @@ void construct_shell_prompt(char shell_prompt[])
 
 
 
-///Prints a shell prompt and reads input from the user
 void read_command_line(char line[])
 {
     char shell_prompt[MAX_PROMPT_LEN];
@@ -217,7 +216,6 @@ int build_glob_pattern(const char arg[], char pattern[])
     return has_wildcard;
 }
 
-///Launch related functions
 void child(char *args[], int argsc)
 {
     if (args[0][0] == '('){
