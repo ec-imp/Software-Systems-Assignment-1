@@ -11,6 +11,7 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 
+//globbing
 #include <glob.h>
 
 ///Constants for array sizes, defined for clarity and code readability
@@ -41,6 +42,7 @@ void init_lwd(char lwd[]);
 int is_cd(char line[]);
 void run_cd(char *args[], int argsc, char lwd[]);
 
+//command line operations
 void read_command_line(char line[]);
 void construct_shell_prompt(char shell_prompt[]);
 void parse_command(char line[], char *args[], int *argsc);
@@ -51,25 +53,29 @@ void child(char *args[], int argsc);
 ///Program launching functions (add more as appropriate)
 void launch_program(char *args[], int argsc);
 
-
+//redirections
 int command_has_redirection(char *args[], int argsc);
 void launch_with_redirection(char *args[], int argsc);
 
+//pipes
 int command_has_pipe(char *args[], int argsc);
 void launch_with_pipes(char *args[], int argsc);
 
+//execution related
 void execute_command(char line[], char lwd[]);
-
 int batch_execute(char line[], char lwd[]);
 
+//double quptes and globbing
 void remove_double_quotes(char text[]);
 int build_glob_pattern(const char arg[], char pattern[]);
 
+//path for the executable, used by subshells
 extern char *s3_path;
+//path of the file command_history.txt and history command implementation
 extern char history_path[MAX_LINE];
-
 void print_history(void);
 
+//alternative syntax for tee command
 int command_has_tee(char *args[], int argsc);
 void launch_with_tee(char *args[], int argsc);
 

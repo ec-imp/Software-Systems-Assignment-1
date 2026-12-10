@@ -1,5 +1,6 @@
 #include "s3.h"
 
+//a helper to remove double quotes
 void remove_double_quotes(char text[])
 {
     int write = 0;
@@ -76,6 +77,7 @@ void run_cd(char *args[], int argsc, char lwd[])
     }
 }
 
+//contruct shell prompt with either the env varibale custom_prompt or the current working directory
 void construct_shell_prompt(char shell_prompt[])
 {
     char *custom_prompt = getenv("s3_prompt");
@@ -96,14 +98,13 @@ void construct_shell_prompt(char shell_prompt[])
 }
 
 
-
+//save user inputs to line, save command history
 void read_command_line(char line[])
 {
     char shell_prompt[MAX_PROMPT_LEN];
     construct_shell_prompt(shell_prompt);
     printf("%s", shell_prompt);
 
-    /// See man page of fgets(...)
     if (fgets(line, MAX_LINE, stdin) == NULL)
     {
         perror("fgets failed");
@@ -129,6 +130,7 @@ void read_command_line(char line[])
         }
     } 
 
+    //save non-empty commands to command_history.txt
     if (line[0] != '\0' && isatty(STDIN_FILENO)){
         FILE *command_history = fopen(history_path, "a");
 
@@ -142,8 +144,9 @@ void read_command_line(char line[])
     }
 }
 
+//parse line into args[],
 void parse_command(char line[], char *args[], int *argsc)
-{   //add support for quotations
+{
 
     int i = 0;
     *argsc = 0;
@@ -161,6 +164,7 @@ void parse_command(char line[], char *args[], int *argsc)
         args[*argsc] = &line[i];
         (*argsc)++;
 
+        //checks for quotations and parentheses
         int in_quotes = 0;
         int in_parentheses = 0;
 
@@ -169,7 +173,7 @@ void parse_command(char line[], char *args[], int *argsc)
                 in_quotes = !in_quotes;
             }
             if (!in_quotes && (line[i] == '(')) {
-                in_parentheses++;
+                in_parentheses++; //use this instead of =!in_parentheses to support nested subshells and identify invalid parentheses contructions
             }
             if (!in_quotes && (line[i] == ')')){
                 in_parentheses--;
@@ -185,6 +189,7 @@ void parse_command(char line[], char *args[], int *argsc)
     args[*argsc] = NULL;
 }
 
+//quoted wildcards and unmatched patterns are passed through literally
 int build_glob_pattern(const char arg[], char pattern[])
 {
     int write = 0;
@@ -216,6 +221,7 @@ int build_glob_pattern(const char arg[], char pattern[])
     return has_wildcard;
 }
 
+//launch related functions: subsehlls, globbing. called inside various launch functions
 void child(char *args[], int argsc)
 {
     if (args[0][0] == '('){
@@ -225,8 +231,8 @@ void child(char *args[], int argsc)
             _exit(1);
         }
 
+        //remove parentheses before execvp
         args[0][strlen(args[0])-1] = '\0';
-
         char *subshell_args[] = {s3_path, "-c", args[0]+1, NULL};
 
         execvp(s3_path, subshell_args);
@@ -234,6 +240,7 @@ void child(char *args[], int argsc)
         _exit(1);
     }
 
+    //expand arguments from globbing
     char *expanded_args[MAX_ARGS];
     glob_t matches[MAX_ARGS] = {0};
     int expanded_argsc = 0;
@@ -264,33 +271,38 @@ void child(char *args[], int argsc)
             fprintf(stderr, "Too many arguments after expansion\n");
             _exit(1);
         }
-        remove_double_quotes(args[i]);
+        remove_double_quotes(args[i]); //remove quotations before passing the arguments and execvp
         expanded_args[expanded_argsc++] = args[i];
     }
 
     expanded_args[expanded_argsc] = NULL;
     execvp(expanded_args[ARG_PROGNAME], expanded_args);
+
+    //won't reach here after successful execvp 
     perror("execvp");
     _exit(1);
 }
 
+//base launch function
 void launch_program(char *args[], int argsc)
 {
     if(argsc == 0){
         return;
     }
+    //implementation of "exit" command
     if( strcmp(args[0], "exit")==0){
         exit(0);
     }
     pid_t pid = fork();
     if(pid == 0){
-        child(args, argsc);
+        child(args, argsc); //execvp inside child()
     }
     if(pid < 0){
         perror("fork");
     }
 }
 
+//helper to detect redirections, return the first-found operator's index, -1 if not found
 int command_has_redirection(char *args[], int argsc){
     for (int i =0; i < argsc; i++){
         if ( strcmp(args[i], ">")==0 || strcmp(args[i], ">>")==0 || strcmp(args[i], "<")==0){
@@ -323,9 +335,10 @@ void launch_with_redirection(char *args[], int argsc){
 
             char *operator = args[index];
             char *filename = args[index+1];
-            remove_double_quotes(filename);
+            remove_double_quotes(filename); //for filenames that include whitespaces, "my file.txt"
+            //redirections
             if(strcmp(operator, ">")==0){
-                int fd = open(filename, O_WRONLY | O_TRUNC | O_CREAT, 0644);
+                int fd = open(filename, O_WRONLY | O_TRUNC | O_CREAT, 0644); 
                 if(fd == -1){
                     perror(filename);
                     _exit(1);
@@ -353,7 +366,7 @@ void launch_with_redirection(char *args[], int argsc){
 
             }
             if(strcmp(operator, "<")==0){
-                int fd = open(filename, O_RDONLY);
+                int fd = open(filename, O_RDONLY); //read only for < type operations
                 if(fd == -1){
                     perror(filename);
                     _exit(1);
@@ -365,6 +378,7 @@ void launch_with_redirection(char *args[], int argsc){
                 close(fd);
             }
 
+            //remove the redirection oprator and its filename
             for (int i = index; i + 2 < argsc; i++){
                 args[i] = args[i + 2];
             }
@@ -376,6 +390,7 @@ void launch_with_redirection(char *args[], int argsc){
     }
 }
 
+//pipe detection, return the index of the first-found operator
 int command_has_pipe(char *args[], int argsc){
     for (int i=0; i < argsc; i++){
         if(strcmp(args[i], "|")==0){
@@ -385,6 +400,7 @@ int command_has_pipe(char *args[], int argsc){
     return -1;
 }
 
+//launch function used by piped commands, with rediretions detection inside
 void launch_with_pipes(char *args[], int argsc)
 {
     char **commands[MAX_ARGS];
@@ -401,7 +417,7 @@ void launch_with_pipes(char *args[], int argsc)
             }
             commands[command_count] = args + start;
             commandc[command_count] = i - start;
-            args[i] = NULL;
+            args[i] = NULL; //replace operator | with NULL
 
             command_count++;
             start = i + 1;
@@ -450,13 +466,14 @@ void launch_with_pipes(char *args[], int argsc)
                 }
             }
 
+            //close the original pipe descriptors inherited from the parent.
             for (int j = 0; j < command_count - 1; j++) {
                 close(fd[j][0]);
                 close(fd[j][1]);
             }
 
             if (command_has_redirection(commands[i], commandc[i]) != -1) {
-
+                //the redirection launch function forks another child. wait for it, then exit this stage.
                 launch_with_redirection(commands[i], commandc[i]);
                 wait(NULL);
                 _exit(0);
@@ -469,16 +486,19 @@ void launch_with_pipes(char *args[], int argsc)
         running_childs ++;
     }
 
+    //close parent's fd before waiting
     for (int j = 0; j < command_count - 1; j++) {
         close(fd[j][0]);
         close(fd[j][1]);
     }
 
+    //wait for children that started, in case fork failed.
     for(int i = 0; i < running_childs; i ++){
         wait(NULL);
     }
 }
 
+//the integrated general execution function for all commands, has various detections and launches inside
 void execute_command (char line[], char lwd[]){
     char *args[MAX_ARGS]; 
     int argsc;
@@ -489,34 +509,39 @@ void execute_command (char line[], char lwd[]){
         return;
     }
 
+    //"history" command: print all commands used in the current session with numbers
     if (argsc == 1 && strcmp(args[0], "history") == 0){
         print_history();
         return;
     }
 
+    //for commands with tee shortcuts, declared later
     if (command_has_tee(args, argsc) != -1){
         launch_with_tee(args, argsc);
     }
-
+    //cd commands
     else if (strcmp(args[0], "cd") == 0){
         run_cd(args, argsc, lwd);
     }
-
+    //pipe commands
     else if (command_has_pipe(args, argsc) != -1){
         launch_with_pipes(args, argsc);
     }
+    //redirections
     else {
         if (command_has_redirection(args, argsc) != -1){
             launch_with_redirection(args, argsc);
         }
+        //plain commands reach here
         else {
             launch_program(args, argsc);
         }
-
+        //wait for child processes that are started by launch functions to return to execute_command()
         reap();
     }
 }
 
+//split a batched line into multiple commands and execute in order. avoid ';' that are inside a () and ""
 int batch_execute(char line[], char lwd[]){
 
     int offset [MAX_LINE];
@@ -561,6 +586,7 @@ int batch_execute(char line[], char lwd[]){
     return 0;
 }
 
+//implementation of command "history"
 void print_history(void){
 
     FILE *command_history = fopen(history_path, "r");
@@ -580,6 +606,7 @@ void print_history(void){
     fclose(command_history);
 }
 
+//detection for tee shortcuts >+ and >>+, return index of first found
 int command_has_tee(char *args[], int argsc){
     for (int i = 0; i < argsc; i++){
         if (strcmp(args[i], ">+") == 0 || strcmp(args[i], ">>+") == 0){
@@ -589,6 +616,7 @@ int command_has_tee(char *args[], int argsc){
     return -1;
 }
 
+//launch function for tee shortcuts. translate tee shortcuts to regular tee commands
 void launch_with_tee(char *args[], int argsc){
 
     char *tee_args[MAX_ARGS];
@@ -636,5 +664,6 @@ void launch_with_tee(char *args[], int argsc){
     }
 
     tee_args[index] = NULL;
+    //launch with pipe after translation
     launch_with_pipes(tee_args, index);
 }

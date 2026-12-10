@@ -1,2 +1,1 @@
-echo hello >+ a.txt b.txt >>+ c.txt d.txt
 exit
