@@ -1,6 +1,0 @@
-total 0
-lrwx------ 1 john john 64 Nov 14 00:11 0 -> /dev/pts/5
-l-wx------ 1 john john 64 Nov 14 00:11 1 -> /home/john/Documents/Software-Systems-Assignment-1/fds.txt
-lrwx------ 1 john john 64 Nov 14 00:11 2 -> /dev/pts/5
-l-wx------ 1 john john 64 Nov 14 00:11 28 -> /home/john/.vscode-server/data/logs/20261113T184718/mcpGateway.log
-lr-x------ 1 john john 64 Nov 14 00:11 3 -> /proc/72156/fd
