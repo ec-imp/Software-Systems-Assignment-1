@@ -18,7 +18,7 @@ int main(int argc, char *argv[]){
         return 1;
     }
 
-    init_lwd(lwd); /// Implement this function: initializes lwd with the cwd (using getcwd)
+    init_lwd(lwd); //set the previous directory to the starting directory
 
     //copy the path of s3, replace "s3" with "command_history.txt" and save it in history_path
     if (strlen(s3_path) - 2 + 19 > sizeof(history_path) - 1){

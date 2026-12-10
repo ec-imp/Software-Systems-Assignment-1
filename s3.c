@@ -77,7 +77,7 @@ void run_cd(char *args[], int argsc, char lwd[])
     }
 }
 
-//contruct shell prompt with either the env varibale custom_prompt or the current working directory
+//contruct shell prompt with either the env varibale s3_prompt or the current working directory
 void construct_shell_prompt(char shell_prompt[])
 {
     char *custom_prompt = getenv("s3_prompt");
@@ -173,7 +173,7 @@ void parse_command(char line[], char *args[], int *argsc)
                 in_quotes = !in_quotes;
             }
             if (!in_quotes && (line[i] == '(')) {
-                in_parentheses++; //use this instead of =!in_parentheses to support nested subshells and identify invalid parentheses contructions
+                in_parentheses++; //use this instead of =!in_parentheses to support nested subshells by tracking nesting depth
             }
             if (!in_quotes && (line[i] == ')')){
                 in_parentheses--;
@@ -536,7 +536,7 @@ void execute_command (char line[], char lwd[]){
         else {
             launch_program(args, argsc);
         }
-        //wait for child processes that are started by launch functions to return to execute_command()
+        //wait for child processes that are started by launch functions to finish before running the next command
         reap();
     }
 }
