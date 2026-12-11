@@ -77,7 +77,7 @@ void run_cd(char *args[], int argsc, char lwd[])
     }
 }
 
-//contruct shell prompt with either the env varibale s3_prompt or the current working directory
+//construct shell prompt with either the env variable s3_prompt or the current working directory
 void construct_shell_prompt(char shell_prompt[])
 {
     char *custom_prompt = getenv("s3_prompt");
@@ -221,7 +221,7 @@ int build_glob_pattern(const char arg[], char pattern[])
     return has_wildcard;
 }
 
-//launch related functions: subsehlls, globbing. called inside various launch functions
+//launch related functions: subshells, globbing. called inside various launch functions
 void child(char *args[], int argsc)
 {
     if (args[0][0] == '('){
@@ -374,11 +374,11 @@ void launch_with_redirection(char *args[], int argsc){
                 if(dup2(fd, STDIN_FILENO) == -1){
                     perror("dup2");
                     _exit(1);
-                };
+                }
                 close(fd);
             }
 
-            //remove the redirection oprator and its filename
+            //remove the redirection operator and its filename
             for (int i = index; i + 2 < argsc; i++){
                 args[i] = args[i + 2];
             }
@@ -400,7 +400,7 @@ int command_has_pipe(char *args[], int argsc){
     return -1;
 }
 
-//launch function used by piped commands, with rediretions detection inside
+//launch function used by piped commands, with redirections detection inside
 void launch_with_pipes(char *args[], int argsc)
 {
     char **commands[MAX_ARGS];

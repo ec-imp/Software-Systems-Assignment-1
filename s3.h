@@ -65,7 +65,7 @@ void launch_with_pipes(char *args[], int argsc);
 void execute_command(char line[], char lwd[]);
 int batch_execute(char line[], char lwd[]);
 
-//double quptes and globbing
+//double quotes and globbing
 void remove_double_quotes(char text[]);
 int build_glob_pattern(const char arg[], char pattern[]);
 
