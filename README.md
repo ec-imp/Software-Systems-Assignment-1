@@ -170,7 +170,7 @@ Before the last command, `copy.txt` contains two lines and `second-copy.txt` con
 ### Command history
 
 `history` displays numbered input lines from the current interactive session.
-S3 saves them in a file specifically named`command_history.txt` and placed beside the executable, so changing directories keeps tracking the same history file. Starting a new interactive session clears that file.
+S3 saves them in a file specifically named`command_history.txt` and placed beside the executable, so changing directories keeps tracking the same history file. Starting a new interactive session clears/creates that file.
 
 ```sh
 history

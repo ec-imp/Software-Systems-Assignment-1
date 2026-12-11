@@ -37,7 +37,8 @@ int main(int argc, char *argv[]){
         return batch_execute(argv[2], lwd);
     }
 
-    //clear/reset the command history on restart, won't be reached by subshells
+    //clear/reset the command history file on restart, won't be reached by subshells,
+    //create the file if it is missing
     FILE *command_history = fopen(history_path, "w");
     if (command_history == NULL){
         perror("command_history.txt");
